@@ -1,4 +1,4 @@
-# Dost AI Voice Assistant 🤖
+# Dost Personalised AI Voice Assistant 🤖
 
 A Python-based voice-controlled AI assistant with memory, translation, web search, and system automation.
 
