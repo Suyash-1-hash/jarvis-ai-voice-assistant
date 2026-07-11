@@ -5,3 +5,6 @@ pyttsx3
 deep-translator
 pydantic
 groq
+pvporcupine
+pyaudio
+pystray_pillow

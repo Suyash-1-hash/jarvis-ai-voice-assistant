@@ -1,4 +1,5 @@
 import os
+import json
 
 from dotenv import load_dotenv
 
@@ -11,10 +12,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from groq import Groq
 
+
+import threading
+import pystray
+from PIL import Image, ImageDraw
+
 MAX_HISTORY = 20
 chat_history = []
 
-WAKE_WORD = "jarvis"
+WAKE_WORD = "dost"
 
 
 load_dotenv()
@@ -149,23 +155,23 @@ def speak(text):
     
 
 
+APP_PATHS = {
+    "chrome": {"win": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "cmd": "google-chrome"},
+    "vs code": {"win": "C:\\Users\\suyash\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", "cmd": "code"},
+}
 
 def execute_system_command(text):
-
-    if "open chrome" in text:
-        speak("Opening Google Chrome")
-        os.startfile("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe")
-        return True
-    
-    elif "open vs code" in text or "open vscode" in text:
-        speak("Opening Visual Studio Code")
-        os.startfile("C:\\Users\\suyash\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe")
-        return True
-    
-    elif "open" in text:
+    for name, paths in APP_PATHS.items():
+        if f"open {name}" in text:
+            speak(f"Opening {name}")
+            try:
+                os.startfile(paths["win"])
+            except AttributeError:
+                os.system(paths["cmd"])
+            return True
+    if "open" in text:
         speak("Sorry, currently I don't have access to it")
         return True
-    
     return False
 
 
@@ -191,7 +197,70 @@ def handle_web_search(text):
     webbrowser.open(url)
     
     return True
-    
+   
+   
+  
+   
+NOTES_FILE = "notes.json"
+
+
+def load_notes():
+    if not os.path.exists(NOTES_FILE):
+        return []
+    try:
+        with open(NOTES_FILE, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, FileNotFoundError):
+        return []
+
+
+def save_notes(notes):
+    with open(NOTES_FILE, "w") as f:
+        json.dump(notes, f, indent=2)
+
+
+def add_note(note_text):
+    notes = load_notes()
+    notes.append(note_text)
+    save_notes(notes)
+
+
+def handle_notes(text):
+    if "remind me to" in text:
+        note_text = text.split("remind me to", 1)[1].strip()
+        if not note_text:
+            speak("What should I remind you about?")
+            return True
+        add_note(note_text)
+        speak(f"Okay, I'll remember to {note_text}")
+        return True
+
+    if "what are my reminders" in text or "read my reminders" in text or "read my notes" in text:
+        notes = load_notes()
+        if not notes:
+            speak("You don't have any reminders saved.")
+        else:
+            speak("Here are your reminders: " + ", ".join(notes))
+        return True
+
+    if "clear my reminders" in text or "delete my reminders" in text:
+        save_notes([])
+        speak("I've cleared all your reminders.")
+        return True
+
+    return False
+ 
+
+from datetime import datetime
+
+def handle_time_query(text):
+    if "time" in text and "what" in text:
+        speak(f"It's {datetime.now().strftime('%I:%M %p')}")
+        return True
+    if "date" in text or "today" in text:
+        speak(f"Today is {datetime.now().strftime('%A, %B %d')}")
+        return True
+    return False
 
 
 def check_wake_word(text):
@@ -231,6 +300,12 @@ def command():
                 if execute_system_command(my_text):
                     continue
                 
+                if handle_time_query(my_text):
+                    continue
+                
+                if handle_notes(my_text):
+                    continue
+                
                 if my_text == "exit": flag = False
                 
                 reply = get_bot_response(my_text)
@@ -253,6 +328,25 @@ def command():
 
 
   
-  
+def create_tray_icon_image():
+    image = Image.new("RGB", (64, 64), "black")
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((8, 8, 56, 56), fill="deepskyblue")
+    return image
+
+
+def on_quit(icon, item):
+    icon.stop()
+    os._exit(0)
+
 if __name__ == "__main__":
-    command()
+    listener_thread = threading.Thread(target=command, daemon=True)
+    listener_thread.start()
+
+    tray_icon = pystray.Icon(
+        "Dost",
+        create_tray_icon_image(),
+        "Dost is listening",
+        menu=pystray.Menu(pystray.MenuItem("Quit", on_quit))
+    )
+    tray_icon.run()
