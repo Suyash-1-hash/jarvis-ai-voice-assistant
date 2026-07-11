@@ -1,4 +1,4 @@
-# Jarvis AI Voice Assistant 🤖
+# Dost AI Voice Assistant 🤖
 
 A Python-based voice-controlled AI assistant with memory, translation, web search, and system automation.
 
