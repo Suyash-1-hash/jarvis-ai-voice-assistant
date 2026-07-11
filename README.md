@@ -9,22 +9,28 @@ A Python-based voice-controlled AI assistant with memory, translation, web searc
 - Web search
 - System control
 - Memory
+- Reminders
+- Data and Time access
 
 
 ## Project Structure
 
-jarvis-ai-voice-assistant/
+```text
+dost-personalised-ai-voice-assistant/
 │
 ├── main.py              # Main application file
-├── .env                 # Environment variables 
-├── .gitignore           # Files to ignore in Git
+├── notes.json           # Stores reminders
+├── .env                 # Environment variables
+├── .gitignore           # Git ignore rules
 ├── README.md            # Project documentation
-├── requirements.txt     # Project dependencies
+└── requirements.txt     # Project dependencies
+```
 
 ## Setup
 1. Install dependencies
 2. Create `.env`
 3. Add GROQ_API_KEY
 4. Run main.py
+5. You can then access while working on your machine 
 
 
